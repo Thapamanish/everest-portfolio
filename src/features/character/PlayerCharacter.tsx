@@ -1,0 +1,305 @@
+import React, { useRef, useState, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { RigidBody, CapsuleCollider, RapierRigidBody } from '@react-three/rapier'
+import * as THREE from 'three'
+import { useKeyboardInput } from './useKeyboardInput'
+import { cameraAzimuth } from '../camera/CameraController'
+import { useWorldStore } from '../../state/useWorldStore'
+import { getTerrainHeight } from '../terrain/himalayanElevation'
+
+interface PlayerCharacterProps {
+  onPositionUpdate?: (pos: THREE.Vector3) => void
+}
+
+export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpdate }) => {
+  const rigidBodyRef = useRef<RapierRigidBody>(null)
+  const keyboard = useKeyboardInput()
+
+  // Character mesh group for rotation & procedural animation
+  const avatarGroupRef = useRef<THREE.Group>(null)
+  const leftLegRef = useRef<THREE.Group>(null)
+  const rightLegRef = useRef<THREE.Group>(null)
+  const leftArmRef = useRef<THREE.Group>(null)
+  const rightArmRef = useRef<THREE.Group>(null)
+
+  // Animation cycle accumulator
+  const animTimeRef = useRef<number>(0)
+  const currentRotationY = useRef<number>(Math.PI)
+  const playerPosVector = useMemo(() => new THREE.Vector3(0, 3, 40), [])
+
+  const [isSprintingState, setIsSprintingState] = useState(false)
+
+  // Global store triggers
+  const updatePlayerState = useWorldStore((s) => s.updatePlayerState)
+  const teleportTarget = useWorldStore((s) => s.teleportTarget)
+  const clearTeleport = useWorldStore((s) => s.clearTeleport)
+
+  useFrame((_, delta) => {
+    const rb = rigidBodyRef.current
+    if (!rb) return
+
+    // Handle instant teleportation if requested from HUD
+    if (teleportTarget) {
+      rb.setTranslation({ x: teleportTarget[0], y: teleportTarget[1], z: teleportTarget[2] }, true)
+      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      clearTeleport()
+      return
+    }
+
+    const currentPos = rb.translation()
+    const currentVel = rb.linvel()
+
+    playerPosVector.set(currentPos.x, currentPos.y, currentPos.z)
+    onPositionUpdate?.(playerPosVector)
+
+    // Ground check: check current altitude vs terrain height
+    const groundY = getTerrainHeight(currentPos.x, currentPos.z)
+    const isGrounded = currentPos.y <= groundY + 0.35 && Math.abs(currentVel.y) < 1.5
+
+    // Safety net: if player somehow drops below terrain, snap back up
+    if (currentPos.y < groundY - 0.5) {
+      rb.setTranslation({ x: currentPos.x, y: groundY + 1.2, z: currentPos.z }, true)
+      rb.setLinvel({ x: currentVel.x, y: 0, z: currentVel.z }, true)
+    }
+
+    const { forward, backward, left, right, sprint, jump } = keyboard.current
+    setIsSprintingState(sprint)
+
+    // Compute input direction in raw 2D
+    let inputX = 0
+    let inputZ = 0
+
+    if (forward) inputZ -= 1
+    if (backward) inputZ += 1
+    if (left) inputX -= 1
+    if (right) inputX += 1
+
+    const hasInput = inputX !== 0 || inputZ !== 0
+
+    // Rotate input direction by camera azimuth
+    let targetVelX = 0
+    let targetVelZ = 0
+    const azimuth = cameraAzimuth.value
+
+    const moveSpeed = sprint ? 8.5 : 4.6
+
+    if (hasInput) {
+      // Normalize input vector
+      const len = Math.hypot(inputX, inputZ)
+      const normX = inputX / len
+      const normZ = inputZ / len
+
+      // Rotate by camera yaw
+      const cosA = Math.cos(azimuth)
+      const sinA = Math.sin(azimuth)
+
+      const worldDirX = normX * cosA - normZ * sinA
+      const worldDirZ = normX * sinA + normZ * cosA
+
+      targetVelX = worldDirX * moveSpeed
+      targetVelZ = worldDirZ * moveSpeed
+
+      // Smooth avatar rotation towards movement direction
+      const targetAngle = Math.atan2(worldDirX, worldDirZ)
+      let diff = targetAngle - currentRotationY.current
+      while (diff < -Math.PI) diff += Math.PI * 2
+      while (diff > Math.PI) diff -= Math.PI * 2
+      currentRotationY.current += diff * Math.min(1, delta * 15)
+    }
+
+    // Smoothly apply horizontal velocity while preserving physics gravity on Y
+    const accel = isGrounded ? 16.0 : 4.0
+    const newVelX = THREE.MathUtils.lerp(currentVel.x, targetVelX, Math.min(1, delta * accel))
+    const newVelZ = THREE.MathUtils.lerp(currentVel.z, targetVelZ, Math.min(1, delta * accel))
+
+    let newVelY = currentVel.y
+
+    // Jump impulse
+    if (jump && isGrounded) {
+      newVelY = 5.8
+    }
+
+    rb.setLinvel({ x: newVelX, y: newVelY, z: newVelZ }, true)
+
+    // Update avatar mesh visual transform
+    if (avatarGroupRef.current) {
+      avatarGroupRef.current.rotation.y = currentRotationY.current
+
+      // Procedural limb animation
+      const horizSpeed = Math.hypot(newVelX, newVelZ)
+      const isActuallyMoving = horizSpeed > 0.4
+
+      if (isActuallyMoving) {
+        animTimeRef.current += delta * (sprint ? 14 : 9)
+        const cycle = Math.sin(animTimeRef.current)
+
+        // Leg stride
+        if (leftLegRef.current && rightLegRef.current) {
+          leftLegRef.current.rotation.x = cycle * 0.7
+          rightLegRef.current.rotation.x = -cycle * 0.7
+        }
+
+        // Arm and trekking pole swing (opposite to legs)
+        if (leftArmRef.current && rightArmRef.current) {
+          leftArmRef.current.rotation.x = -cycle * 0.6 + 0.2
+          rightArmRef.current.rotation.x = cycle * 0.6 + 0.2
+        }
+
+        // Torso forward lean into the climb
+        avatarGroupRef.current.rotation.x = sprint ? 0.22 : 0.12
+      } else {
+        // Return to idle pose
+        if (leftLegRef.current && rightLegRef.current) {
+          leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, delta * 8)
+          rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, delta * 8)
+        }
+        if (leftArmRef.current && rightArmRef.current) {
+          leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, 0.2, delta * 8)
+          rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, 0.2, delta * 8)
+        }
+        if (avatarGroupRef.current) {
+          avatarGroupRef.current.rotation.x = THREE.MathUtils.lerp(avatarGroupRef.current.rotation.x, 0, delta * 8)
+        }
+      }
+    }
+
+    // Inform global state store for HUD altimeter & dynamic weather
+    const headingDeg = Math.round(((-azimuth * 180) / Math.PI + 360) % 360)
+    updatePlayerState(
+      [currentPos.x, currentPos.y, currentPos.z],
+      hasInput,
+      isSprintingState,
+      isGrounded,
+      headingDeg
+    )
+  })
+
+  return (
+    <RigidBody
+      ref={rigidBodyRef}
+      colliders={false}
+      type="dynamic"
+      position={[0, 4, 40]}
+      enabledRotations={[false, false, false]}
+      linearDamping={1.2}
+      friction={0.8}
+      mass={75}
+    >
+      {/* Physics Capsule: matches climber height ~1.8m */}
+      <CapsuleCollider args={[0.5, 0.4]} position={[0, 0.9, 0]} />
+
+      {/* Stylized Mountaineer 3D Character Model */}
+      <group ref={avatarGroupRef} position={[0, 0, 0]}>
+        {/* Torso & Mountaineer Parka */}
+        <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+          <capsuleGeometry args={[0.26, 0.45, 8, 12]} />
+          <meshStandardMaterial color="#e04822" roughness={0.7} />
+        </mesh>
+
+        {/* Head & Mountain Beanie / Hood */}
+        <mesh position={[0, 1.48, 0]} castShadow>
+          <sphereGeometry args={[0.18, 12, 12]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.6} />
+        </mesh>
+        {/* Snow Goggles */}
+        <mesh position={[0, 1.48, 0.16]} castShadow>
+          <boxGeometry args={[0.22, 0.08, 0.08]} />
+          <meshStandardMaterial color="#eab308" metalness={0.8} roughness={0.2} />
+        </mesh>
+
+        {/* Heavy Expedition Backpack */}
+        <group position={[0, 0.98, -0.26]}>
+          {/* Main pack */}
+          <mesh castShadow>
+            <boxGeometry args={[0.38, 0.55, 0.28]} />
+            <meshStandardMaterial color="#1d4ed8" roughness={0.8} />
+          </mesh>
+          {/* Sleeping roll on top */}
+          <mesh position={[0, 0.32, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.09, 0.09, 0.4, 8]} />
+            <meshStandardMaterial color="#ea580c" roughness={0.7} />
+          </mesh>
+          {/* Coiled climbing rope */}
+          <mesh position={[0, -0.15, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.12, 0.03, 8, 16]} />
+            <meshStandardMaterial color="#facc15" roughness={0.6} />
+          </mesh>
+        </group>
+
+        {/* Left Leg */}
+        <group ref={leftLegRef} position={[-0.15, 0.72, 0]}>
+          {/* Thigh & shin */}
+          <mesh position={[0, -0.32, 0]} castShadow>
+            <capsuleGeometry args={[0.1, 0.42, 6, 8]} />
+            <meshStandardMaterial color="#334155" roughness={0.8} />
+          </mesh>
+          {/* Mountaineering Boot */}
+          <mesh position={[0, -0.65, 0.06]} castShadow>
+            <boxGeometry args={[0.14, 0.14, 0.24]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.9} />
+          </mesh>
+        </group>
+
+        {/* Right Leg */}
+        <group ref={rightLegRef} position={[0.15, 0.72, 0]}>
+          <mesh position={[0, -0.32, 0]} castShadow>
+            <capsuleGeometry args={[0.1, 0.42, 6, 8]} />
+            <meshStandardMaterial color="#334155" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, -0.65, 0.06]} castShadow>
+            <boxGeometry args={[0.14, 0.14, 0.24]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.9} />
+          </mesh>
+        </group>
+
+        {/* Left Arm with Trekking Pole */}
+        <group ref={leftArmRef} position={[-0.34, 1.15, 0]}>
+          <mesh position={[0, -0.25, 0]} castShadow>
+            <capsuleGeometry args={[0.08, 0.38, 6, 8]} />
+            <meshStandardMaterial color="#e04822" roughness={0.7} />
+          </mesh>
+          {/* Trekking Pole */}
+          <group position={[-0.04, -0.4, 0.12]} rotation={[0.2, 0, 0]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[0.015, 0.012, 1.25, 6]} />
+              <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
+            </mesh>
+            {/* Pole handle */}
+            <mesh position={[0, 0.45, 0]}>
+              <cylinderGeometry args={[0.025, 0.025, 0.22, 6]} />
+              <meshStandardMaterial color="#111827" />
+            </mesh>
+            {/* Basket near bottom */}
+            <mesh position={[0, -0.45, 0]}>
+              <cylinderGeometry args={[0.06, 0.06, 0.01, 8]} />
+              <meshStandardMaterial color="#1f2937" />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Right Arm with Trekking Pole */}
+        <group ref={rightArmRef} position={[0.34, 1.15, 0]}>
+          <mesh position={[0, -0.25, 0]} castShadow>
+            <capsuleGeometry args={[0.08, 0.38, 6, 8]} />
+            <meshStandardMaterial color="#e04822" roughness={0.7} />
+          </mesh>
+          {/* Trekking Pole */}
+          <group position={[0.04, -0.4, 0.12]} rotation={[0.2, 0, 0]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[0.015, 0.012, 1.25, 6]} />
+              <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0.45, 0]}>
+              <cylinderGeometry args={[0.025, 0.025, 0.22, 6]} />
+              <meshStandardMaterial color="#111827" />
+            </mesh>
+            <mesh position={[0, -0.45, 0]}>
+              <cylinderGeometry args={[0.06, 0.06, 0.01, 8]} />
+              <meshStandardMaterial color="#1f2937" />
+            </mesh>
+          </group>
+        </group>
+      </group>
+    </RigidBody>
+  )
+}

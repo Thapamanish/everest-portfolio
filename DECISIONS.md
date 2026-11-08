@@ -1,0 +1,42 @@
+# Architecture & Engineering Decisions Log
+
+This document records architectural, technical, and design decisions made throughout the lifecycle of the Everest 3D Portfolio project.
+
+---
+
+## Decision 001: Architecture & Modular System Design
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: The portfolio is envisioned as a long-term personal world-building project. To allow independent iteration, systems must never be tangled or hardcoded into single monolithic Three.js scenes.
+- **Decision**:
+  - Adopt a domain-driven modular structure under `src/`:
+    - `src/features/character/`: Rigged character, kinematic/dynamic Rapier controller, input handling (`WASD`, `Shift`, Jump), animation state machines.
+    - `src/features/camera/`: Third-person over-the-shoulder follow camera with spring damping and terrain/obstacle raycasting to prevent clipping.
+    - `src/features/terrain/`: Procedural & elevation-data-backed Himalayan terrain chunks, trail splines, rock formations, and prayer flags.
+    - `src/features/environment/`: Altitude-driven lighting, atmospheric sky dome, dynamic fog, and wind/snow particle systems.
+    - `src/features/guide/`: AI Sherpa guide companion avatar, dialogue state, proximity triggers, and streaming LLM client.
+    - `src/content/`: Content files (JSON/Markdown) defining stages (Lukla, Namche, Tengboche, Base Camp, Khumbu, Camps, Summit) and project showcases.
+    - `src/state/`: Zustand global stores for altitude, player coordinates, camera mode, and stage progression.
+    - `src/ui/`: Minimalistic game HUD (elevation meter, compass/minimap indicator, stamina/sprint, stage prompts, performance stats).
+
+---
+
+## Decision 002: Core Technology Stack
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: Smooth 60 FPS desktop 3D performance, robust physics, and modern web standards.
+- **Decision**:
+  - Vite + React 19 + TypeScript.
+  - Three.js with `@react-three/fiber` and `@react-three/drei`.
+  - Rapier physics via `@react-three/rapier` for realistic gravity, slopes, character controller, and collisions.
+  - Zustand for non-rendering and low-overhead reactive state synchronization.
+
+---
+
+## Decision 003: Altitude-Driven Experience
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: The user's story unfolds as altitude increases from Lukla (~2,860m) to the Summit (8,848.86m).
+- **Decision**:
+  - World height (Y-coordinate along the mountain trail) maps directly to real-world altitude.
+  - Lighting, sky turbidity, fog density, wind velocity, and ambient audio reactively adjust based on current player altitude.

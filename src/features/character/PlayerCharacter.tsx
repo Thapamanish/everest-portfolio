@@ -7,6 +7,9 @@ import { cameraAzimuth } from '../camera/CameraController'
 import { useWorldStore } from '../../state/useWorldStore'
 import { getTerrainHeight } from '../terrain/himalayanElevation'
 
+// Synchronous player world position read directly by camera to avoid React state lag
+export const playerWorldPosition = new THREE.Vector3(0, 3, 40)
+
 interface PlayerCharacterProps {
   onPositionUpdate?: (pos: THREE.Vector3) => void
 }
@@ -50,6 +53,7 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
     const currentVel = rb.linvel()
 
     playerPosVector.set(currentPos.x, currentPos.y, currentPos.z)
+    playerWorldPosition.copy(playerPosVector)
     onPositionUpdate?.(playerPosVector)
 
     // Ground check: check current altitude vs terrain height

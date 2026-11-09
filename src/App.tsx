@@ -1,4 +1,4 @@
-import { Suspense, useState, useCallback } from 'react'
+import { Suspense, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -13,13 +13,8 @@ import { useWorldStore } from './state/useWorldStore'
 import { Mountain, ArrowRight } from 'lucide-react'
 
 export default function App() {
-  const [playerPos, setPlayerPos] = useState(() => new THREE.Vector3(0, 3, 40))
   const isSprinting = useWorldStore((s) => s.isSprinting)
   const [showWelcome, setShowWelcome] = useState(true)
-
-  const handlePositionUpdate = useCallback((pos: THREE.Vector3) => {
-    setPlayerPos(pos.clone())
-  }, [])
 
   return (
     <ErrorBoundary>
@@ -42,12 +37,12 @@ export default function App() {
               <Physics gravity={[0, -18.0, 0]} timeStep="vary">
                 <EnvironmentManager />
                 <Terrain />
-                <PlayerCharacter onPositionUpdate={handlePositionUpdate} />
+                <PlayerCharacter />
                 <SherpaGuide />
               </Physics>
 
               {/* Third-Person Camera with Smooth Spring & Non-Clipping Anti-Terrain Raycast */}
-              <CameraController targetPosition={playerPos} isSprinting={isSprinting} />
+              <CameraController isSprinting={isSprinting} />
             </Suspense>
           </Canvas>
         </div>

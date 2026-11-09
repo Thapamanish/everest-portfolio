@@ -2,12 +2,13 @@ import React, { useEffect, useRef } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getTerrainHeight } from '../terrain/himalayanElevation'
+import { playerWorldPosition } from '../character/PlayerCharacter'
 
 // Shared ref for camera yaw so player movement can orient relative to camera
 export const cameraAzimuth = { value: 0 }
 
 interface CameraControllerProps {
-  targetPosition: THREE.Vector3
+  targetPosition?: THREE.Vector3
   isSprinting: boolean
 }
 
@@ -93,11 +94,12 @@ export const CameraController: React.FC<CameraControllerProps> = ({
     distanceRef.current = THREE.MathUtils.lerp(distanceRef.current, targetDistanceRef.current, delta * 8)
 
     // Player target center (shoulder height)
+    const target = targetPosition || playerWorldPosition
     const shoulderHeight = 1.65
     const lookTarget = new THREE.Vector3(
-      targetPosition.x,
-      targetPosition.y + shoulderHeight,
-      targetPosition.z
+      target.x,
+      target.y + shoulderHeight,
+      target.z
     )
 
     // Calculate over-the-shoulder offset vector in camera yaw space

@@ -63,3 +63,22 @@ This document records architectural, technical, and design decisions made throug
   - Interactive 3D shrines/pavilions (`ProjectWaypoints.tsx`) positioned at their corresponding stage elevations with rotating holographic beacons.
   - Interactive proximity detection: approaching a shrine triggers a contextual HUD prompt (`[E] Inspect Project`), opening a rich glassmorphic showcase drawer with direct links and an "Ask Guide Tenzing" integration.
 
+---
+
+## Decision 006: Himalayan Cultural Visual Landmarks, Distant Mountain Vistas & Summit Sunrise Horizon
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: The mountain world needed authentic Himalayan visual grounding, architectural storytelling for each stage (Lukla to Summit), distant peak vistas to eliminate the floating-island feeling, and high-altitude mountaineering realism.
+- **Decision**:
+  - `HimalayanPeaks.tsx`: Majestic surrounding massifs (Ama Dablam, Nuptse-Lhotse wall, Pumori, Everest summit ridge) with height-based snowcaps and low-poly flat shading for 60 FPS performance.
+  - `StageLandmarks.tsx`: Authentic stage-specific cultural and architectural features:
+    - Lukla: Tenzing-Hillary sloped runway, animated windsock, air traffic tower, and blue-roofed stone tea houses.
+    - Namche Bazaar: Terraced hillside lodges and rotating bronze Mani prayer wheel pavilion.
+    - Tengboche: Red monastery sanctuary with golden deer/Dharma wheel finials, whitewashed Chorten with Buddha eyes, and radiating prayer flags.
+    - Base Camp: Painted EBC 5364M boulder with yellow kata scarves, expedition supply drums, and satellite dishes.
+    - Khumbu Icefall: Blue glacial ice seracs, bottomless crevasse chasms, and horizontal aluminum ladders with safety ropes.
+    - Camp IV (South Col): High-altitude storm tents, stacked Poisk oxygen cylinders, and yellow fixed line guides.
+    - Everest Summit: Geodetic survey tripod, dense prayer flag canopy, and commemorative brass summit monument.
+  - `PlayerCharacter.tsx` & `BreathVapor.tsx`: Cold breath condensation vapor pulsing realistically at altitudes >= 3,200m, toggleable headlamp spotlight (`[L]` hotkey), strapped ice axe, and boot crampons.
+  - `SummitCelebration.tsx`: Golden sunrise cinematic modal and smooth 360° panoramic summit orbit camera.
+

@@ -3,6 +3,7 @@ import { useThree, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getTerrainHeight } from '../terrain/himalayanElevation'
 import { playerWorldPosition } from '../character/PlayerCharacter'
+import { useWorldStore } from '../../state/useWorldStore'
 
 // Shared ref for camera yaw so player movement can orient relative to camera
 export const cameraAzimuth = { value: 0 }
@@ -25,6 +26,7 @@ export const CameraController: React.FC<CameraControllerProps> = ({
   const targetDistanceRef = useRef<number>(5.5)
   const isDraggingRef = useRef<boolean>(false)
   const previousMousePosition = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  const cinematicOrbit = useWorldStore((s) => s.cinematicOrbit)
 
   // Current smoothed position and look target
   const currentCamPos = useRef(new THREE.Vector3(0, 10, 50))
@@ -88,6 +90,13 @@ export const CameraController: React.FC<CameraControllerProps> = ({
   }, [gl])
 
   useFrame((_, delta) => {
+    // Cinematic 360 panoramic orbit mode
+    if (cinematicOrbit && !isDraggingRef.current) {
+      yawRef.current += delta * 0.22
+      pitchRef.current = THREE.MathUtils.lerp(pitchRef.current, 0.12, delta * 2)
+      targetDistanceRef.current = 7.0
+    }
+
     cameraAzimuth.value = yawRef.current
 
     // Smooth distance zoom

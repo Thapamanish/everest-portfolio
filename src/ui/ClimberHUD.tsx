@@ -9,6 +9,7 @@ import {
   X,
   ChevronRight,
   Footprints,
+  Flashlight,
 } from 'lucide-react'
 import { useWorldStore } from '../state/useWorldStore'
 import { STAGES } from '../content/stages'
@@ -26,6 +27,8 @@ export const ClimberHUD: React.FC = () => {
   const setShowQuickTravel = useWorldStore((s) => s.setShowQuickTravel)
   const activeDialog = useWorldStore((s) => s.activeDialog)
   const setActiveDialog = useWorldStore((s) => s.setActiveDialog)
+  const headlampOn = useWorldStore((s) => s.headlampOn)
+  const toggleHeadlamp = useWorldStore((s) => s.toggleHeadlamp)
 
   // FPS monitor
   const [fps, setFps] = useState(60)
@@ -88,6 +91,16 @@ export const ClimberHUD: React.FC = () => {
 
         {/* Right: Teleport & Weather Stats */}
         <div className="hud-right-actions">
+          <button
+            className={`hud-button ${headlampOn ? 'border-amber-400 text-amber-300' : ''}`}
+            onClick={toggleHeadlamp}
+            title="Toggle Headlamp [L]"
+            style={headlampOn ? { borderColor: 'rgba(234, 179, 8, 0.6)', background: 'rgba(234, 179, 8, 0.15)', color: '#facc15' } : undefined}
+          >
+            <Flashlight className="w-4 h-4" />
+            <span>Headlamp {headlampOn ? 'ON' : 'OFF'}</span>
+          </button>
+
           <button
             className="hud-button"
             onClick={() => setShowQuickTravel(!showQuickTravel)}
@@ -235,6 +248,11 @@ export const ClimberHUD: React.FC = () => {
           <div className="key-hint">
             <kbd>E</kbd>
             <span>Inspect Project</span>
+          </div>
+          <div className="divider" />
+          <div className="key-hint">
+            <kbd>L</kbd>
+            <span>Headlamp</span>
           </div>
           <div className="divider" />
           <div className="key-hint">

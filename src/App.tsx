@@ -3,13 +3,16 @@ import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
 import { Terrain } from './features/terrain/Terrain'
+import { StageLandmarks } from './features/terrain/StageLandmarks'
 import { PlayerCharacter } from './features/character/PlayerCharacter'
 import { CameraController } from './features/camera/CameraController'
 import { EnvironmentManager } from './features/environment/EnvironmentManager'
+import { HimalayanPeaks } from './features/environment/HimalayanPeaks'
 import { SherpaGuide } from './features/guide/SherpaGuide'
 import { ProjectWaypoints } from './features/projects/ProjectWaypoints'
 import { ClimberHUD } from './ui/ClimberHUD'
 import { ProjectModal } from './ui/ProjectModal'
+import { SummitCelebration } from './ui/SummitCelebration'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useWorldStore } from './state/useWorldStore'
 import { Mountain, ArrowRight } from 'lucide-react'
@@ -38,7 +41,9 @@ export default function App() {
               {/* Rapier Physics World */}
               <Physics gravity={[0, -18.0, 0]} timeStep="vary">
                 <EnvironmentManager />
+                <HimalayanPeaks />
                 <Terrain />
+                <StageLandmarks />
                 <PlayerCharacter />
                 <SherpaGuide />
                 <ProjectWaypoints />
@@ -53,6 +58,7 @@ export default function App() {
       {/* Climber HUD & Project Overlays */}
       <ClimberHUD />
       <ProjectModal />
+      <SummitCelebration />
 
       {/* Welcome & Starting Context Overlay */}
       {showWelcome && (

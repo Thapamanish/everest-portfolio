@@ -34,6 +34,12 @@ interface WorldState {
   nearbyProject: ProjectData | null
   fps: number
 
+  // Visual Polish & Summit Horizon Features
+  headlampOn: boolean
+  isAtSummit: boolean
+  showSummitCelebration: boolean
+  cinematicOrbit: boolean
+
   // Actions
   updatePlayerState: (pos: [number, number, number], isMoving: boolean, isSprinting: boolean, isGrounded: boolean, heading?: number) => void
   teleportToStage: (stageIndex: number) => void
@@ -43,6 +49,9 @@ interface WorldState {
   setActiveProject: (project: ProjectData | null) => void
   setNearbyProject: (project: ProjectData | null) => void
   setFPS: (fps: number) => void
+  toggleHeadlamp: () => void
+  setShowSummitCelebration: (show: boolean) => void
+  setCinematicOrbit: (orbit: boolean) => void
 }
 
 const firstStage = STAGES[0]
@@ -75,6 +84,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   nearbyProject: null,
   fps: 60,
 
+  headlampOn: false,
+  isAtSummit: false,
+  showSummitCelebration: false,
+  cinematicOrbit: false,
+
   updatePlayerState: (pos, isMoving, isSprinting, isGrounded, heading = 0) => {
     const [, , z] = pos
     // Calculate fractional progression along Z trail (from Lukla Z=40 to Summit Z=-650)
@@ -82,6 +96,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     const endZ = lastStage.worldZ
     const progress = Math.max(0, Math.min(1, (startZ - z) / (startZ - endZ)))
     const altitude = Math.round(firstStage.altitude + progress * (lastStage.altitude - firstStage.altitude))
+
+    // Summit detection
+    const isAtSummit = z <= -638 || altitude >= 8840
+    const prev = get()
+    const wasAtSummit = prev.isAtSummit
 
     // Determine closest stage
     let closestIndex = 0
@@ -96,9 +115,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
 
     const currentStage = STAGES[closestIndex]
     const stageWeather = currentStage.weather
-
-    // Smoothly update environment values towards the current stage's preset
-    const prev = get()
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
     set({
@@ -110,6 +126,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       compassHeading: heading,
       currentStageIndex: closestIndex,
       currentStage,
+      isAtSummit,
+      showSummitCelebration: isAtSummit && !wasAtSummit ? true : prev.showSummitCelebration,
       fogDensity: lerp(prev.fogDensity, stageWeather.fogDensity, 0.05),
       windSpeed: lerp(prev.windSpeed, stageWeather.windSpeed, 0.05),
       snowIntensity: lerp(prev.snowIntensity, stageWeather.snowIntensity, 0.05),
@@ -136,9 +154,15 @@ export const useWorldStore = create<WorldState>((set, get) => ({
 
   setActiveDialog: (dialog) => set({ activeDialog: dialog }),
 
-  setActiveProject: (project) => set({ activeProject: project }),
+  setActiveProject: (project: ProjectData | null) => set({ activeProject: project }),
 
-  setNearbyProject: (project) => set({ nearbyProject: project }),
+  setNearbyProject: (project: ProjectData | null) => set({ nearbyProject: project }),
 
   setFPS: (fps: number) => set({ fps }),
+
+  toggleHeadlamp: () => set((s) => ({ headlampOn: !s.headlampOn })),
+
+  setShowSummitCelebration: (show: boolean) => set({ showSummitCelebration: show }),
+
+  setCinematicOrbit: (orbit: boolean) => set({ cinematicOrbit: orbit }),
 }))

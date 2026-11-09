@@ -5,11 +5,12 @@ import * as THREE from 'three'
 import { useKeyboardInput } from './useKeyboardInput'
 import { cameraAzimuth } from '../camera/CameraController'
 import { useWorldStore } from '../../state/useWorldStore'
-import { getTerrainHeight } from '../terrain/himalayanElevation'
+import { getTerrainHeight, getTerrainNormal } from '../terrain/himalayanElevation'
 import { BreathVapor } from './BreathVapor'
 
 // Synchronous player world position read directly by camera to avoid React state lag
-export const playerWorldPosition = new THREE.Vector3(0, 3, 40)
+// Lukla spawn at trail center (X: 5.45, Y: 2.5, Z: 40)
+export const playerWorldPosition = new THREE.Vector3(5.45, 2.5, 40)
 
 interface PlayerCharacterProps {
   onPositionUpdate?: (pos: THREE.Vector3) => void
@@ -32,7 +33,7 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
   // Animation cycle accumulator
   const animTimeRef = useRef<number>(0)
   const currentRotationY = useRef<number>(Math.PI)
-  const playerPosVector = useMemo(() => new THREE.Vector3(0, 3, 40), [])
+  const playerPosVector = useMemo(() => new THREE.Vector3(5.45, 2.5, 40), [])
 
   const [isSprintingState, setIsSprintingState] = useState(false)
 
@@ -79,13 +80,14 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
     playerWorldPosition.copy(playerPosVector)
     onPositionUpdate?.(playerPosVector)
 
-    // Ground check: check current altitude vs terrain height
+    // Ground check: check current altitude vs terrain height with mesh tolerance
     const groundY = getTerrainHeight(currentPos.x, currentPos.z)
-    const isGrounded = currentPos.y <= groundY + 0.35 && Math.abs(currentVel.y) < 1.5
+    const distToGround = currentPos.y - groundY
+    const isGrounded = distToGround <= 0.85 && currentVel.y <= 1.5
 
-    // Safety net: if player somehow drops significantly below terrain, snap back up
-    if (currentPos.y < groundY - 1.5) {
-      rb.setTranslation({ x: currentPos.x, y: groundY + 0.8, z: currentPos.z }, true)
+    // Safety net: if player falls below terrain, smoothly lift them back onto the trail
+    if (currentPos.y < groundY - 1.2) {
+      rb.setTranslation({ x: currentPos.x, y: groundY + 0.5, z: currentPos.z }, true)
       rb.setLinvel({ x: currentVel.x, y: 0, z: currentVel.z }, true)
     }
 
@@ -105,10 +107,11 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
 
     // Rotate input direction by camera azimuth
     let targetVelX = 0
+    let targetVelY = currentVel.y
     let targetVelZ = 0
     const azimuth = cameraAzimuth.value
 
-    const moveSpeed = sprint ? 8.5 : 4.6
+    const moveSpeed = sprint ? 8.8 : 4.8
 
     if (hasInput) {
       // Normalize input vector
@@ -126,6 +129,17 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
       targetVelX = worldDirX * moveSpeed
       targetVelZ = worldDirZ * moveSpeed
 
+      // Slope-assist: project movement along terrain slope so climber glides uphill effortlessly
+      if (isGrounded) {
+        const [nx, ny, nz] = getTerrainNormal(currentPos.x, currentPos.z, 0.4)
+        if (ny > 0.15) {
+          const slopeDy = -(worldDirX * nx + worldDirZ * nz) / ny
+          if (slopeDy > 0) {
+            targetVelY = Math.min(6.5, slopeDy * moveSpeed)
+          }
+        }
+      }
+
       // Smooth avatar rotation towards movement direction
       const targetAngle = Math.atan2(worldDirX, worldDirZ)
       let diff = targetAngle - currentRotationY.current
@@ -135,15 +149,15 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
     }
 
     // Smoothly apply horizontal velocity while preserving physics gravity on Y
-    const accel = isGrounded ? 16.0 : 4.0
+    const accel = isGrounded ? 18.0 : 5.0
     const newVelX = THREE.MathUtils.lerp(currentVel.x, targetVelX, Math.min(1, delta * accel))
     const newVelZ = THREE.MathUtils.lerp(currentVel.z, targetVelZ, Math.min(1, delta * accel))
 
-    let newVelY = currentVel.y
+    let newVelY = targetVelY
 
     // Jump impulse
     if (jump && isGrounded) {
-      newVelY = 5.8
+      newVelY = 6.2
     }
 
     rb.setLinvel({ x: newVelX, y: newVelY, z: newVelZ }, true)
@@ -206,10 +220,10 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
       ref={rigidBodyRef}
       colliders={false}
       type="dynamic"
-      position={[0, 2.5, 40]}
+      position={[5.45, 2.5, 40]}
       enabledRotations={[false, false, false]}
-      linearDamping={1.2}
-      friction={0.8}
+      linearDamping={0.8}
+      friction={0.0}
       mass={75}
     >
       {/* Physics Capsule: matches climber height ~1.8m */}

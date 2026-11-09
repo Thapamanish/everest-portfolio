@@ -29,8 +29,8 @@ export const CameraController: React.FC<CameraControllerProps> = ({
   const cinematicOrbit = useWorldStore((s) => s.cinematicOrbit)
 
   // Current smoothed position and look target
-  const currentCamPos = useRef(new THREE.Vector3(0, 10, 50))
-  const currentLookAt = useRef(new THREE.Vector3(0, 5, 40))
+  const currentCamPos = useRef(new THREE.Vector3(5.45, 10, 50))
+  const currentLookAt = useRef(new THREE.Vector3(5.45, 5, 40))
 
   useEffect(() => {
     const domElement = gl.domElement

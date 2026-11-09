@@ -6,7 +6,7 @@ import { Terrain } from './features/terrain/Terrain'
 import { StageLandmarks } from './features/terrain/StageLandmarks'
 import { PlayerCharacter } from './features/character/PlayerCharacter'
 import { CameraController } from './features/camera/CameraController'
-import { EnvironmentManager } from './features/environment/EnvironmentManager'
+import { EnvironmentManager, ATMOSPHERE_SETTINGS } from './features/environment/EnvironmentManager'
 import { HimalayanPeaks } from './features/environment/HimalayanPeaks'
 import { SherpaGuide } from './features/guide/SherpaGuide'
 import { ProjectWaypoints } from './features/projects/ProjectWaypoints'
@@ -35,7 +35,8 @@ export default function App() {
               antialias: true,
               powerPreference: 'high-performance',
               toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.15,
+              toneMappingExposure: ATMOSPHERE_SETTINGS.exposure,
+              outputColorSpace: THREE.SRGBColorSpace,
             }}
           >
             <Suspense fallback={null}>

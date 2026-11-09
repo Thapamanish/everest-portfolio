@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { STAGES, type StageInfo } from '../content/stages'
+import { type ProjectData } from '../content/projects/types'
 
 interface WorldState {
   // Player state
@@ -29,6 +30,8 @@ interface WorldState {
   showHUD: boolean
   showQuickTravel: boolean
   activeDialog: { title: string; text: string; stageId?: string } | null
+  activeProject: ProjectData | null
+  nearbyProject: ProjectData | null
   fps: number
 
   // Actions
@@ -37,6 +40,8 @@ interface WorldState {
   clearTeleport: () => void
   setShowQuickTravel: (show: boolean) => void
   setActiveDialog: (dialog: { title: string; text: string; stageId?: string } | null) => void
+  setActiveProject: (project: ProjectData | null) => void
+  setNearbyProject: (project: ProjectData | null) => void
   setFPS: (fps: number) => void
 }
 
@@ -66,6 +71,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   showHUD: true,
   showQuickTravel: false,
   activeDialog: null,
+  activeProject: null,
+  nearbyProject: null,
   fps: 60,
 
   updatePlayerState: (pos, isMoving, isSprinting, isGrounded, heading = 0) => {
@@ -128,6 +135,10 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   setShowQuickTravel: (show: boolean) => set({ showQuickTravel: show }),
 
   setActiveDialog: (dialog) => set({ activeDialog: dialog }),
+
+  setActiveProject: (project) => set({ activeProject: project }),
+
+  setNearbyProject: (project) => set({ nearbyProject: project }),
 
   setFPS: (fps: number) => set({ fps }),
 }))

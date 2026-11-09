@@ -7,7 +7,9 @@ import { PlayerCharacter } from './features/character/PlayerCharacter'
 import { CameraController } from './features/camera/CameraController'
 import { EnvironmentManager } from './features/environment/EnvironmentManager'
 import { SherpaGuide } from './features/guide/SherpaGuide'
+import { ProjectWaypoints } from './features/projects/ProjectWaypoints'
 import { ClimberHUD } from './ui/ClimberHUD'
+import { ProjectModal } from './ui/ProjectModal'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useWorldStore } from './state/useWorldStore'
 import { Mountain, ArrowRight } from 'lucide-react'
@@ -39,6 +41,7 @@ export default function App() {
                 <Terrain />
                 <PlayerCharacter />
                 <SherpaGuide />
+                <ProjectWaypoints />
               </Physics>
 
               {/* Third-Person Camera with Smooth Spring & Non-Clipping Anti-Terrain Raycast */}
@@ -47,8 +50,9 @@ export default function App() {
           </Canvas>
         </div>
 
-      {/* Climber HUD & UI Overlay */}
+      {/* Climber HUD & Project Overlays */}
       <ClimberHUD />
+      <ProjectModal />
 
       {/* Welcome & Starting Context Overlay */}
       {showWelcome && (

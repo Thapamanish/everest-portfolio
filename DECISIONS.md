@@ -40,3 +40,26 @@ This document records architectural, technical, and design decisions made throug
 - **Decision**:
   - World height (Y-coordinate along the mountain trail) maps directly to real-world altitude.
   - Lighting, sky turbidity, fog density, wind velocity, and ambient audio reactively adjust based on current player altitude.
+
+---
+
+## Decision 004: Synchronous Camera Follow and Zero-Jitter Render Pipeline
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: Passing physics positions through React component state (`useState` / `useCallback`) introduced a 1-to-2-frame asynchronous latency and batched re-render jitter.
+- **Decision**:
+  - Character world position is maintained as a synchronous vector (`playerWorldPosition`).
+  - `CameraController` reads `playerWorldPosition` directly within `useFrame`, locking camera motion to the exact WebGL render loop with zero React re-render overhead.
+  - Added `<Suspense fallback={null}>` and `<ErrorBoundary>` around physics and canvas to ensure clean WebAssembly startup.
+
+---
+
+## Decision 005: Layer 2 Structured Project Pavilions & Proximity Interaction System
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: Projects along the route must be modular, living in structured content files rather than hardcoded into Three.js scenes, and discoverable through spatial traversal.
+- **Decision**:
+  - Structured content defined under `src/content/projects/` with metadata, story connection to the mountain, metrics, and technical highlights.
+  - Interactive 3D shrines/pavilions (`ProjectWaypoints.tsx`) positioned at their corresponding stage elevations with rotating holographic beacons.
+  - Interactive proximity detection: approaching a shrine triggers a contextual HUD prompt (`[E] Inspect Project`), opening a rich glassmorphic showcase drawer with direct links and an "Ask Guide Tenzing" integration.
+

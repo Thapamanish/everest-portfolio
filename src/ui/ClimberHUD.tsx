@@ -233,6 +233,11 @@ export const ClimberHUD: React.FC = () => {
           </div>
           <div className="divider" />
           <div className="key-hint">
+            <kbd>E</kbd>
+            <span>Inspect Project</span>
+          </div>
+          <div className="divider" />
+          <div className="key-hint">
             <Footprints className="w-3.5 h-3.5 text-stone-300 inline" />
             <span>Mouse Orbit</span>
           </div>

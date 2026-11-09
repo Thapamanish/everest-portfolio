@@ -10,6 +10,8 @@ import {
   ChevronRight,
   Footprints,
   Flashlight,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useWorldStore } from '../state/useWorldStore'
 import { STAGES } from '../content/stages'
@@ -29,6 +31,20 @@ export const ClimberHUD: React.FC = () => {
   const setActiveDialog = useWorldStore((s) => s.setActiveDialog)
   const headlampOn = useWorldStore((s) => s.headlampOn)
   const toggleHeadlamp = useWorldStore((s) => s.toggleHeadlamp)
+  const audioEnabled = useWorldStore((s) => s.audioEnabled)
+  const toggleAudio = useWorldStore((s) => s.toggleAudio)
+
+  // Listen for 'M' key to toggle audio
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return
+      if (e.code === 'KeyM') {
+        toggleAudio()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [toggleAudio])
 
   // FPS monitor
   const [fps, setFps] = useState(60)
@@ -99,6 +115,16 @@ export const ClimberHUD: React.FC = () => {
           >
             <Flashlight className="w-4 h-4" />
             <span>Headlamp {headlampOn ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
+            className={`hud-button ${audioEnabled ? 'border-sky-400 text-sky-300' : 'text-stone-400'}`}
+            onClick={toggleAudio}
+            title="Toggle Soundscape [M]"
+            style={audioEnabled ? { borderColor: 'rgba(56, 189, 248, 0.5)', background: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc' } : undefined}
+          >
+            {audioEnabled ? <Volume2 className="w-4 h-4 text-sky-400" /> : <VolumeX className="w-4 h-4 text-stone-500" />}
+            <span>{audioEnabled ? 'Audio ON' : 'Muted'}</span>
           </button>
 
           <button
@@ -253,6 +279,11 @@ export const ClimberHUD: React.FC = () => {
           <div className="key-hint">
             <kbd>L</kbd>
             <span>Headlamp</span>
+          </div>
+          <div className="divider" />
+          <div className="key-hint">
+            <kbd>M</kbd>
+            <span>Audio</span>
           </div>
           <div className="divider" />
           <div className="key-hint">

@@ -82,3 +82,17 @@ This document records architectural, technical, and design decisions made throug
   - `PlayerCharacter.tsx` & `BreathVapor.tsx`: Cold breath condensation vapor pulsing realistically at altitudes >= 3,200m, toggleable headlamp spotlight (`[L]` hotkey), strapped ice axe, and boot crampons.
   - `SummitCelebration.tsx`: Golden sunrise cinematic modal and smooth 360° panoramic summit orbit camera.
 
+---
+
+## Decision 007: Procedural Web Audio API Soundscape & Footstep Engine
+- **Date**: 2026-11-08
+- **Status**: Accepted
+- **Context**: Immersion requires auditory feedback (mountain wind, footsteps, monastery chimes), but loading external audio files risks network latency, 404s, CORS restrictions, and bundle bloat.
+- **Decision**:
+  - `SoundManager.tsx`: Built an entirely procedural audio engine using the native browser **Web Audio API**:
+    - **Altitude-Reactive Wind**: 4-second pink noise buffer with dynamic biquad bandpass filter and slow LFO (0.18Hz) creating surging gusts. Filter cutoff opens from 380Hz (Lukla breeze) to 1,600Hz+ (howling Summit gale).
+    - **Adaptive Stride Footsteps**: Triggered by player movement and ground contact with walk (~440ms) and sprint (~260ms) cadence. Synthesizes gravel/stone impact below 3,800m and crispy compact snow/ice crunch at high altitudes.
+    - **Tibetan Singing Bowl**: Resonant harmonic sine waves (fundamental 216Hz, 2.76x, 5.4x overtones with beating detune) echoing at Tengboche Monastery.
+    - **Summit Dawn Chord**: Triumphant D Major 9th chime sequence when reaching the 8,848.86m summit platform.
+    - **Mute / Hotkey Controls**: HUD toggle and `[M]` keyboard shortcut with seamless AudioContext autoplay resumption on first user gesture.
+

@@ -40,6 +40,10 @@ interface WorldState {
   showSummitCelebration: boolean
   cinematicOrbit: boolean
 
+  // Audio System
+  audioEnabled: boolean
+  audioVolume: number
+
   // Actions
   updatePlayerState: (pos: [number, number, number], isMoving: boolean, isSprinting: boolean, isGrounded: boolean, heading?: number) => void
   teleportToStage: (stageIndex: number) => void
@@ -52,6 +56,8 @@ interface WorldState {
   toggleHeadlamp: () => void
   setShowSummitCelebration: (show: boolean) => void
   setCinematicOrbit: (orbit: boolean) => void
+  toggleAudio: () => void
+  setAudioVolume: (volume: number) => void
 }
 
 const firstStage = STAGES[0]
@@ -88,6 +94,9 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   isAtSummit: false,
   showSummitCelebration: false,
   cinematicOrbit: false,
+
+  audioEnabled: true,
+  audioVolume: 0.65,
 
   updatePlayerState: (pos, isMoving, isSprinting, isGrounded, heading = 0) => {
     const [, , z] = pos
@@ -165,4 +174,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   setShowSummitCelebration: (show: boolean) => set({ showSummitCelebration: show }),
 
   setCinematicOrbit: (orbit: boolean) => set({ cinematicOrbit: orbit }),
+
+  toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
+
+  setAudioVolume: (volume: number) => set({ audioVolume: Math.max(0, Math.min(1, volume)) }),
 }))

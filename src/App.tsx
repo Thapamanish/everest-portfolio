@@ -13,6 +13,7 @@ import { ProjectWaypoints } from './features/projects/ProjectWaypoints'
 import { ClimberHUD } from './ui/ClimberHUD'
 import { ProjectModal } from './ui/ProjectModal'
 import { SummitCelebration } from './ui/SummitCelebration'
+import { SoundManager } from './features/audio/SoundManager'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useWorldStore } from './state/useWorldStore'
 import { Mountain, ArrowRight } from 'lucide-react'
@@ -56,6 +57,7 @@ export default function App() {
         </div>
 
       {/* Climber HUD & Project Overlays */}
+      <SoundManager />
       <ClimberHUD />
       <ProjectModal />
       <SummitCelebration />

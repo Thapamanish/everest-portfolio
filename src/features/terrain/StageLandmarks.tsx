@@ -1,7 +1,25 @@
-import React, { useRef } from 'react'
+import React, { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getTrailCenterX, getTerrainHeight } from './himalayanElevation'
+
+// Helper component for stable prayer flag lines
+const PrayerFlagCord: React.FC<{
+  start: [number, number, number]
+  end: [number, number, number]
+  color?: string
+}> = ({ start, end, color = '#cbd5e1' }) => {
+  const lineObj = useMemo(() => {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(...start),
+      new THREE.Vector3(...end),
+    ])
+    const mat = new THREE.LineBasicMaterial({ color })
+    return new THREE.Line(geo, mat)
+  }, [start, end, color])
+
+  return <primitive object={lineObj} />
+}
 
 /**
  * StageLandmarks
@@ -282,18 +300,7 @@ const TengbocheMonastery: React.FC = () => {
           const anchorZ = Math.sin(rad) * 4.5
           return (
             <group key={idx}>
-              <line>
-                <bufferGeometry
-                  attach="geometry"
-                  onUpdate={(self) => {
-                    self.setFromPoints([
-                      new THREE.Vector3(0, 4.4, 0),
-                      new THREE.Vector3(anchorX, 0.2, anchorZ),
-                    ])
-                  }}
-                />
-                <lineBasicMaterial attach="material" color="#cbd5e1" linewidth={1} />
-              </line>
+              <PrayerFlagCord start={[0, 4.4, 0]} end={[anchorX, 0.2, anchorZ]} />
               {/* Ground anchor peg */}
               <mesh position={[anchorX, 0.15, anchorZ]}>
                 <cylinderGeometry args={[0.04, 0.04, 0.3, 4]} />
@@ -579,18 +586,7 @@ const SummitPanoramicLandmark: React.FC = () => {
 
         return (
           <group key={idx}>
-            <line>
-              <bufferGeometry
-                attach="geometry"
-                onUpdate={(self) => {
-                  self.setFromPoints([
-                    new THREE.Vector3(0, 2.1, 0),
-                    new THREE.Vector3(endX, 0.15, endZ),
-                  ])
-                }}
-              />
-              <lineBasicMaterial attach="material" color="#cbd5e1" linewidth={1} />
-            </line>
+            <PrayerFlagCord start={[0, 2.1, 0]} end={[endX, 0.15, endZ]} />
             {/* Clustered Fluttering Flags along the strand */}
             {[0.25, 0.5, 0.75].map((t, flagSubIdx) => (
               <mesh

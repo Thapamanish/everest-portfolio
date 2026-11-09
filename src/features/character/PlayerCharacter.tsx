@@ -83,9 +83,9 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
     const groundY = getTerrainHeight(currentPos.x, currentPos.z)
     const isGrounded = currentPos.y <= groundY + 0.35 && Math.abs(currentVel.y) < 1.5
 
-    // Safety net: if player somehow drops below terrain, snap back up
-    if (currentPos.y < groundY - 0.5) {
-      rb.setTranslation({ x: currentPos.x, y: groundY + 1.2, z: currentPos.z }, true)
+    // Safety net: if player somehow drops significantly below terrain, snap back up
+    if (currentPos.y < groundY - 1.5) {
+      rb.setTranslation({ x: currentPos.x, y: groundY + 0.8, z: currentPos.z }, true)
       rb.setLinvel({ x: currentVel.x, y: 0, z: currentVel.z }, true)
     }
 
@@ -206,7 +206,7 @@ export const PlayerCharacter: React.FC<PlayerCharacterProps> = ({ onPositionUpda
       ref={rigidBodyRef}
       colliders={false}
       type="dynamic"
-      position={[0, 4, 40]}
+      position={[0, 2.5, 40]}
       enabledRotations={[false, false, false]}
       linearDamping={1.2}
       friction={0.8}

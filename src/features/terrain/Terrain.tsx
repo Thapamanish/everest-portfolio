@@ -21,7 +21,7 @@ export const Terrain: React.FC<TerrainProps> = ({
   resolutionX = 48,
 }) => {
   // Generate visual terrain geometry and vertex colors
-  const { geometry, colliderGeometry, trailPoints } = useMemo(() => {
+  const { geometry, trailPoints } = useMemo(() => {
     // 1. Visual Geometry
     const geo = new THREE.PlaneGeometry(width, maxZ - minZ, resolutionX, resolutionZ)
     geo.rotateX(-Math.PI / 2)
@@ -81,18 +81,10 @@ export const Terrain: React.FC<TerrainProps> = ({
 
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geo.computeVertexNormals()
+    geo.computeBoundingBox()
+    geo.computeBoundingSphere()
 
-    // 2. High-performance physics collider geometry (~1,500 triangles for instant Rapier BVH build)
-    const cGeo = new THREE.PlaneGeometry(width, maxZ - minZ, 20, 50)
-    cGeo.rotateX(-Math.PI / 2)
-    cGeo.translate(0, 0, (minZ + maxZ) / 2)
-    const cPos = cGeo.attributes.position
-    for (let i = 0; i < cPos.count; i++) {
-      cPos.setY(i, getTerrainHeight(cPos.getX(i), cPos.getZ(i)))
-    }
-    cGeo.computeVertexNormals()
-
-    // 3. Sample trail waypoints
+    // 2. Sample trail waypoints
     const points: [number, number, number][] = []
     for (let z = 50; z >= -660; z -= 15) {
       const x = getTrailCenterX(z)
@@ -100,25 +92,23 @@ export const Terrain: React.FC<TerrainProps> = ({
       points.push([x, y, z])
     }
 
-    return { geometry: geo, colliderGeometry: cGeo, trailPoints: points }
+    return { geometry: geo, trailPoints: points }
   }, [minZ, maxZ, width, resolutionZ, resolutionX])
 
   return (
     <group>
-      {/* Optimized Physics Collider */}
+      {/* Terrain Surface and Physics Collider */}
       <RigidBody type="fixed" colliders="trimesh">
-        <mesh geometry={colliderGeometry} visible={false} />
+        <mesh geometry={geometry} receiveShadow castShadow>
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.88}
+            metalness={0.05}
+            side={THREE.DoubleSide}
+            flatShading={false}
+          />
+        </mesh>
       </RigidBody>
-
-      {/* Visual Render Mesh */}
-      <mesh geometry={geometry} receiveShadow castShadow>
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.88}
-          metalness={0.05}
-          flatShading={false}
-        />
-      </mesh>
 
       {/* Cultural landmarks & trail props */}
       <TrailDecorations trailPoints={trailPoints} />
@@ -147,27 +137,6 @@ const TrailDecorations: React.FC<{ trailPoints: [number, number, number][] }> = 
 
             {/* Stage Archway / Milestone Marker */}
             <StageMarker stageName={stage.name} nepaliName={stage.nepaliName} altitude={stage.altitude} />
-
-            {/* Expedition tents at Base Camp and High Camps */}
-            {(stage.id === 'base-camp' || stage.id === 'camp-iv') && (
-              <group position={[6, 0, -4]}>
-                <ExpeditionTent color="#e6a100" />
-                <group position={[3.5, 0, 2]}>
-                  <ExpeditionTent color="#d94b26" />
-                </group>
-                <group position={[-2.5, 0, 3]}>
-                  <ExpeditionTent color="#e6a100" />
-                </group>
-              </group>
-            )}
-
-            {/* Summit Special Landmark */}
-            {stage.id === 'summit' && (
-              <group position={[0, 0, 0]}>
-                {/* Summit survey tripod / prayer flag pyramid */}
-                <SummitMonument />
-              </group>
-            )}
           </group>
         )
       })}
@@ -233,44 +202,6 @@ const PrayerFlagArch: React.FC<{ width: number }> = ({ width }) => {
           )
         })}
       </group>
-    </group>
-  )
-}
-
-// Expedition Tent (Dome Geodesic shape)
-const ExpeditionTent: React.FC<{ color: string }> = ({ color }) => {
-  return (
-    <group>
-      <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
-        <sphereGeometry args={[1.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={color} roughness={0.7} />
-      </mesh>
-    </group>
-  )
-}
-
-// Summit Monument
-const SummitMonument: React.FC = () => {
-  return (
-    <group position={[0, 0, 0]}>
-      {/* Survey tripod */}
-      <mesh position={[0, 1.2, 0]} castShadow>
-        <cylinderGeometry args={[0.08, 0.4, 2.4, 4]} />
-        <meshStandardMaterial color="#d44b28" metalness={0.4} roughness={0.4} />
-      </mesh>
-      {/* Summit Prayer flag cluster */}
-      {[-0.6, 0, 0.6].map((xOffset, i) => (
-        <group key={i} position={[xOffset, 1.5, 0]} rotation={[0, (i * Math.PI) / 3, 0.2]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.02, 0.02, 2.0, 4]} />
-            <meshStandardMaterial color="#554433" />
-          </mesh>
-          <mesh position={[0.25, 0.6, 0]} rotation={[0, 0, 0.1]}>
-            <planeGeometry args={[0.5, 0.4]} />
-            <meshStandardMaterial color={['#2563eb', '#eab308', '#dc2626'][i]} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
     </group>
   )
 }

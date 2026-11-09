@@ -17,28 +17,26 @@ export const Terrain: React.FC<TerrainProps> = ({
   minZ = -700,
   maxZ = 70,
   width = 160,
-  resolutionZ = 220,
-  resolutionX = 90,
+  resolutionZ = 120,
+  resolutionX = 48,
 }) => {
-  // Generate terrain geometry and vertex colors
-  const { geometry, trailPoints } = useMemo(() => {
+  // Generate visual terrain geometry and vertex colors
+  const { geometry, colliderGeometry, trailPoints } = useMemo(() => {
+    // 1. Visual Geometry
     const geo = new THREE.PlaneGeometry(width, maxZ - minZ, resolutionX, resolutionZ)
-    // Rotate so plane lies on XZ
     geo.rotateX(-Math.PI / 2)
-    // Center it along Z
     geo.translate(0, 0, (minZ + maxZ) / 2)
 
     const pos = geo.attributes.position
     const count = pos.count
     const colors = new Float32Array(count * 3)
 
-    // Palette colors
-    const colTrail = new THREE.Color('#94826b') // worn path gravel
-    const colValleyRock = new THREE.Color('#4a4843') // dark slate rock
-    const colValleyGrass = new THREE.Color('#414d35') // alpine moss / sparse juniper
-    const colGranite = new THREE.Color('#6b6e72') // cold high granite
-    const colGlacialIce = new THREE.Color('#7ca6c4') // deep blue ice
-    const colSnow = new THREE.Color('#f2f7fa') // fresh snow
+    const colTrail = new THREE.Color('#94826b')
+    const colValleyRock = new THREE.Color('#4a4843')
+    const colValleyGrass = new THREE.Color('#414d35')
+    const colGranite = new THREE.Color('#6b6e72')
+    const colGlacialIce = new THREE.Color('#7ca6c4')
+    const colSnow = new THREE.Color('#f2f7fa')
     const tempCol = new THREE.Color()
 
     for (let i = 0; i < count; i++) {
@@ -47,18 +45,14 @@ export const Terrain: React.FC<TerrainProps> = ({
       const y = getTerrainHeight(x, z)
       pos.setY(i, y)
 
-      // Calculate distance to trail for coloring
       const trailX = getTrailCenterX(z)
       const trailW = getTrailWidth(z)
       const distToTrail = Math.abs(x - trailX)
       const isTrail = distToTrail < trailW * 0.9
 
-      // Altitude and slope-based coloration
       if (isTrail) {
-        // Trail coloring with slight variation
-        tempCol.copy(colTrail).offsetHSL(0, 0, (Math.sin(z * 0.4) * 0.05))
+        tempCol.copy(colTrail).offsetHSL(0, 0, Math.sin(z * 0.4) * 0.05)
       } else if (y > 110) {
-        // High altitude pure snow & ice
         const snowNoise = Math.sin(x * 0.3) * Math.cos(z * 0.3)
         if (snowNoise > 0.4) {
           tempCol.copy(colGlacialIce)
@@ -66,15 +60,12 @@ export const Terrain: React.FC<TerrainProps> = ({
           tempCol.copy(colSnow)
         }
       } else if (y > 60) {
-        // Glacial moraine / Icefall zone
         const t = (y - 60) / 50
         tempCol.lerpColors(colGranite, colSnow, t)
       } else if (y > 22) {
-        // Mid mountain granite & scree
         const t = (y - 22) / 38
         tempCol.lerpColors(colValleyRock, colGranite, t)
       } else {
-        // Valley floor: blend between rock and alpine vegetation
         const vegNoise = Math.sin(x * 0.15) * Math.cos(z * 0.15)
         if (vegNoise > 0.0) {
           tempCol.copy(colValleyGrass)
@@ -91,7 +82,17 @@ export const Terrain: React.FC<TerrainProps> = ({
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geo.computeVertexNormals()
 
-    // Sample trail waypoints for marker placement
+    // 2. High-performance physics collider geometry (~1,500 triangles for instant Rapier BVH build)
+    const cGeo = new THREE.PlaneGeometry(width, maxZ - minZ, 20, 50)
+    cGeo.rotateX(-Math.PI / 2)
+    cGeo.translate(0, 0, (minZ + maxZ) / 2)
+    const cPos = cGeo.attributes.position
+    for (let i = 0; i < cPos.count; i++) {
+      cPos.setY(i, getTerrainHeight(cPos.getX(i), cPos.getZ(i)))
+    }
+    cGeo.computeVertexNormals()
+
+    // 3. Sample trail waypoints
     const points: [number, number, number][] = []
     for (let z = 50; z >= -660; z -= 15) {
       const x = getTrailCenterX(z)
@@ -99,22 +100,25 @@ export const Terrain: React.FC<TerrainProps> = ({
       points.push([x, y, z])
     }
 
-    return { geometry: geo, trailPoints: points }
+    return { geometry: geo, colliderGeometry: cGeo, trailPoints: points }
   }, [minZ, maxZ, width, resolutionZ, resolutionX])
 
   return (
     <group>
-      {/* Physical & Visual Terrain */}
+      {/* Optimized Physics Collider */}
       <RigidBody type="fixed" colliders="trimesh">
-        <mesh geometry={geometry} receiveShadow castShadow>
-          <meshStandardMaterial
-            vertexColors
-            roughness={0.88}
-            metalness={0.05}
-            flatShading={false}
-          />
-        </mesh>
+        <mesh geometry={colliderGeometry} visible={false} />
       </RigidBody>
+
+      {/* Visual Render Mesh */}
+      <mesh geometry={geometry} receiveShadow castShadow>
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.88}
+          metalness={0.05}
+          flatShading={false}
+        />
+      </mesh>
 
       {/* Cultural landmarks & trail props */}
       <TrailDecorations trailPoints={trailPoints} />

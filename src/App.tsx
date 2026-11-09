@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { Suspense, useState, useCallback } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -8,6 +8,7 @@ import { CameraController } from './features/camera/CameraController'
 import { EnvironmentManager } from './features/environment/EnvironmentManager'
 import { SherpaGuide } from './features/guide/SherpaGuide'
 import { ClimberHUD } from './ui/ClimberHUD'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useWorldStore } from './state/useWorldStore'
 import { Mountain, ArrowRight } from 'lucide-react'
 
@@ -21,32 +22,35 @@ export default function App() {
   }, [])
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      {/* 3D WebGL Canvas */}
-      <div className="canvas-container">
-        <Canvas
-          shadows
-          camera={{ position: [0, 6, 48], fov: 58, near: 0.1, far: 1500 }}
-          dpr={[1, 2]}
-          gl={{
-            antialias: true,
-            powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.15,
-          }}
-        >
-          {/* Rapier Physics World */}
-          <Physics gravity={[0, -18.0, 0]} timeStep="vary">
-            <EnvironmentManager />
-            <Terrain />
-            <PlayerCharacter onPositionUpdate={handlePositionUpdate} />
-            <SherpaGuide />
-          </Physics>
+    <ErrorBoundary>
+      <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
+        {/* 3D WebGL Canvas */}
+        <div className="canvas-container">
+          <Canvas
+            shadows
+            camera={{ position: [0, 6, 48], fov: 58, near: 0.1, far: 1500 }}
+            dpr={[1, 2]}
+            gl={{
+              antialias: true,
+              powerPreference: 'high-performance',
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.15,
+            }}
+          >
+            <Suspense fallback={null}>
+              {/* Rapier Physics World */}
+              <Physics gravity={[0, -18.0, 0]} timeStep="vary">
+                <EnvironmentManager />
+                <Terrain />
+                <PlayerCharacter onPositionUpdate={handlePositionUpdate} />
+                <SherpaGuide />
+              </Physics>
 
-          {/* Third-Person Camera with Smooth Spring & Non-Clipping Anti-Terrain Raycast */}
-          <CameraController targetPosition={playerPos} isSprinting={isSprinting} />
-        </Canvas>
-      </div>
+              {/* Third-Person Camera with Smooth Spring & Non-Clipping Anti-Terrain Raycast */}
+              <CameraController targetPosition={playerPos} isSprinting={isSprinting} />
+            </Suspense>
+          </Canvas>
+        </div>
 
       {/* Climber HUD & UI Overlay */}
       <ClimberHUD />
@@ -113,6 +117,7 @@ export default function App() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </ErrorBoundary>
   )
 }

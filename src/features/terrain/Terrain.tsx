@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RigidBody } from '@react-three/rapier'
 import { getTerrainHeight, getTrailCenterX, getTrailWidth } from './himalayanElevation'
 import { STAGES } from '../../content/stages'
+import { generateTerrainPBRTextures } from './terrainTextures'
 
 interface TerrainProps {
   // Grid bounds in world units
@@ -95,6 +96,13 @@ export const Terrain: React.FC<TerrainProps> = ({
     return { geometry: geo, trailPoints: points }
   }, [minZ, maxZ, width, resolutionZ, resolutionX])
 
+  // Procedural PBR Textures (Diffuse detail, Normal bump map, Roughness map)
+  const textures = useMemo(() => {
+    const repeatX = Math.round(width / 3.5)
+    const repeatY = Math.round((maxZ - minZ) / 3.5)
+    return generateTerrainPBRTextures(512, repeatX, repeatY)
+  }, [width, minZ, maxZ])
+
   return (
     <group>
       {/* Terrain Surface and Physics Collider */}
@@ -102,8 +110,12 @@ export const Terrain: React.FC<TerrainProps> = ({
         <mesh geometry={geometry} receiveShadow castShadow>
           <meshStandardMaterial
             vertexColors
+            map={textures.diffuseMap}
+            normalMap={textures.normalMap}
+            normalScale={new THREE.Vector2(1.8, 1.8)}
+            roughnessMap={textures.roughnessMap}
             roughness={0.88}
-            metalness={0.05}
+            metalness={0.06}
             side={THREE.DoubleSide}
             flatShading={false}
           />
